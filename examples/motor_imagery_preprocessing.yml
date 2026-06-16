@@ -1,0 +1,58 @@
+project:
+  name: Motor Imagery Preprocessing Demo
+  analyst: example-lab
+  purpose: Reproducible preprocessing record for a simulated EEG/BCI workflow.
+dataset:
+  name: Simulated motor imagery EEG
+  subjects: 12
+  sessions: 2
+  sampling_rate_hz: 250
+  channels: [Fp1, Fp2, F3, F4, C3, C4, P3, P4, O1, O2]
+environment:
+  python: "3.12"
+  packages:
+    mne: "1.10.0"
+    numpy: "2.3.0"
+    scikit-learn: "1.7.0"
+bids_derivatives:
+  PipelineDescription:
+    Name: Demo preprocessing pipeline
+    Version: "0.1"
+  GeneratedBy:
+    - Name: eeg-preprocessing-provenance-auditor
+      Version: "0.1.0"
+steps:
+  - name: notch_filter
+    operation: filtering
+    inputs: [raw_eeg]
+    outputs: [raw_notched]
+    parameters:
+      freqs_hz: [50]
+      method: fir
+    software:
+      name: mne
+      version: "1.10.0"
+  - name: mark_bad_channels
+    operation: bad_channel_detection
+    inputs: [raw_notched]
+    outputs: [raw_bad_marked]
+    parameters:
+      peak_to_peak_uv: 150
+      flat_seconds: 5
+    decision_log: examples/bad_channel_decisions.csv
+    software:
+      name: lab-qc-script
+      version: "0.2"
+  - name: fit_ica
+    operation: ica
+    inputs: [raw_bad_marked]
+    outputs: [ica_solution, raw_ica_cleaned]
+    parameters:
+      n_components: 20
+      random_state: 97
+      max_iter: 800
+    decision_log: examples/ica_component_decisions.csv
+    software:
+      name: mne
+      version: "1.10.0"
+
